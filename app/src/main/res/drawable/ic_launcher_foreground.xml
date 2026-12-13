@@ -3,23 +3,36 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Charcoal-slate vertical stem + rounded download chevron (W01) -->
+    <!-- Classic Transmission crimson-red T-lever (W06) -->
     <path
-        android:pathData="M54,40.7L54,70.2"
-        android:strokeWidth="6.9"
-        android:strokeColor="#FF26303C"
-        android:strokeLineCap="round" />
-    <path
-        android:pathData="M41.0,58.1L54,71.1L67.0,58.1"
-        android:strokeWidth="6.9"
-        android:strokeColor="#FF26303C"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
-
-    <!-- Transmission vibrant crimson-red horizontal T-bar (W01) -->
-    <path
-        android:pathData="M38.9,38.9L69.1,38.9"
-        android:strokeWidth="7.3"
+        android:pathData="M54,39.80L54,48.00"
+        android:strokeWidth="7.31"
         android:strokeColor="#FFEB342E"
         android:strokeLineCap="round" />
+    <path
+        android:pathData="M39.94,37.66L68.06,37.66"
+        android:strokeWidth="7.54"
+        android:strokeColor="#FFEB342E"
+        android:strokeLineCap="round" />
+
+    <!-- Charcoal-slate rounded trapezoidal base (W06) -->
+    <path
+        android:fillColor="#FF26303C"
+        android:pathData="M40.74,49.89L67.26,49.89L71.37,69.54L36.63,69.54Z"
+        android:strokeWidth="5.03"
+        android:strokeColor="#FF26303C"
+        android:strokeLineJoin="round" />
+
+    <!-- Crisp white cutout download arrow inside base (W06) -->
+    <path
+        android:pathData="M54,52.63L54,65.89"
+        android:strokeWidth="4.34"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M47.37,60.17L54,66.80L60.63,60.17"
+        android:strokeWidth="4.34"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
 </vector>

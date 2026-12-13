@@ -3,20 +3,21 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- Monochrome T-lever (W06) -->
     <path
-        android:pathData="M54,40.7L54,70.2"
-        android:strokeWidth="6.9"
+        android:pathData="M54,39.80L54,48.00"
+        android:strokeWidth="7.31"
         android:strokeColor="#000000"
         android:strokeLineCap="round" />
     <path
-        android:pathData="M41.0,58.1L54,71.1L67.0,58.1"
-        android:strokeWidth="6.9"
-        android:strokeColor="#000000"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
-    <path
-        android:pathData="M38.9,38.9L69.1,38.9"
-        android:strokeWidth="7.3"
+        android:pathData="M39.94,37.66L68.06,37.66"
+        android:strokeWidth="7.54"
         android:strokeColor="#000000"
         android:strokeLineCap="round" />
+
+    <!-- Monochrome trapezoid with transparent arrow cutout (evenOdd) -->
+    <path
+        android:fillColor="#000000"
+        android:fillType="evenOdd"
+        android:pathData="M54,50.46C52.80,50.46,51.83,51.43,51.83,52.63L51.83,61.56 48.90,58.64C48.06,57.79 46.68,57.79 45.84,58.64 44.99,59.48 44.99,60.86 45.84,61.70L52.47,68.33C52.87,68.74 53.42,68.97 54,68.97 54.58,68.97 55.13,68.74 55.53,68.33L62.16,61.70C63.01,60.86 63.01,59.48 62.16,58.64 61.32,57.79 59.94,57.79 59.10,58.64L56.17,61.56 56.17,52.63C56.17,51.43,55.20,50.46,54,50.46z M40.74,47.375L67.26,47.375C68.45,47.375,69.48,48.21,69.72,49.38L73.83,69.03C73.99,69.77 73.80,70.54 73.32,71.13 72.84,71.71 72.13,72.06 71.37,72.06L36.63,72.06C35.87,72.06 35.16,71.71 34.68,71.13 34.20,70.54 34.01,69.77 34.17,69.03L38.28,49.38C38.52,48.21,39.55,47.375,40.74,47.375z" />
 </vector>

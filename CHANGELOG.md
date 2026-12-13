@@ -2,6 +2,13 @@
 
 本项目所有主要版本的变更记录均记录于此文件。
 
+## [v1.0.11] - 2026-12-14
+
+### 外观更新
+- **应用图标升级为 W06（经典 TR 轮廓扁平化）**：
+  - 更新自适应矢量桌面图标（[ic_launcher_foreground.xml](app/src/main/res/drawable/ic_launcher_foreground.xml)、[ic_launcher_monochrome.xml](app/src/main/res/drawable/ic_launcher_monochrome.xml)）：亮红圆润 `T` 拉杆搭配深炭灰圆角梯形底座与内置镂空白色下载箭头，并支持 Android 13+ 单色主题图标透明镂空适配。
+  - 同步将「关于」页面顶部的应用徽章更新为 **W06** 样式（[AboutScreen.kt](app/src/main/java/com/transmission/remote/ui/screens/AboutScreen.kt)）。
+
 ## [v1.0.10] - 2026-12-13
 
 ### 新增与优化

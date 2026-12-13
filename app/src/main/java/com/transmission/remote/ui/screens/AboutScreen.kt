@@ -76,6 +76,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -250,7 +251,7 @@ fun AboutScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    W01AppBadge()
+                    W06AppBadge()
 
                     Text(
                         text = "Transmission",
@@ -738,7 +739,7 @@ private fun canInstallPackages(context: Context): Boolean {
 }
 
 @Composable
-private fun W01AppBadge() {
+private fun W06AppBadge() {
     Surface(
         shape = RoundedCornerShape(22.dp),
         color = Color(0xFFFAFBFD),
@@ -746,40 +747,65 @@ private fun W01AppBadge() {
         modifier = Modifier.size(76.dp)
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Canvas(modifier = Modifier.size(54.dp)) {
+            Canvas(modifier = Modifier.size(56.dp)) {
                 val w = size.width
                 val h = size.height
                 val slate = Color(0xFF26303C)
                 val red = Color(0xFFEB342E)
-                val strokeW = w * 0.12f
 
+                // Red T-lever
                 drawLine(
-                    color = slate,
-                    start = Offset(w * 0.5f, h * 0.25f),
-                    end = Offset(w * 0.5f, h * 0.78f),
-                    strokeWidth = strokeW,
+                    color = red,
+                    start = Offset(w * 0.5f, h * 0.20f),
+                    end = Offset(w * 0.5f, h * 0.44f),
+                    strokeWidth = w * 0.145f,
                     cap = StrokeCap.Round
-                )
-                val chevron = Path().apply {
-                    moveTo(w * 0.27f, h * 0.57f)
-                    lineTo(w * 0.5f, h * 0.80f)
-                    lineTo(w * 0.73f, h * 0.57f)
-                }
-                drawPath(
-                    path = chevron,
-                    color = slate,
-                    style = Stroke(
-                        width = strokeW,
-                        cap = StrokeCap.Round,
-                        join = StrokeJoin.Round
-                    )
                 )
                 drawLine(
                     color = red,
-                    start = Offset(w * 0.23f, h * 0.22f),
-                    end = Offset(w * 0.77f, h * 0.22f),
-                    strokeWidth = w * 0.13f,
+                    start = Offset(w * 0.21f, h * 0.16f),
+                    end = Offset(w * 0.79f, h * 0.16f),
+                    strokeWidth = w * 0.155f,
                     cap = StrokeCap.Round
+                )
+
+                // Charcoal-slate rounded trapezoid
+                val trapezoid = Path().apply {
+                    moveTo(w * 0.24f, h * 0.44f)
+                    lineTo(w * 0.76f, h * 0.44f)
+                    lineTo(w * 0.84f, h * 0.81f)
+                    lineTo(w * 0.16f, h * 0.81f)
+                    close()
+                }
+                drawPath(path = trapezoid, color = slate, style = Fill)
+                drawPath(
+                    path = trapezoid,
+                    color = slate,
+                    style = Stroke(width = w * 0.105f, join = StrokeJoin.Round)
+                )
+
+                // Crisp white cutout arrow inside base
+                val arrowStroke = w * 0.09f
+                drawLine(
+                    color = Color.White,
+                    start = Offset(w * 0.5f, h * 0.50f),
+                    end = Offset(w * 0.5f, h * 0.75f),
+                    strokeWidth = arrowStroke,
+                    cap = StrokeCap.Round
+                )
+                val chevron = Path().apply {
+                    moveTo(w * 0.37f, h * 0.64f)
+                    lineTo(w * 0.5f, h * 0.77f)
+                    lineTo(w * 0.63f, h * 0.64f)
+                }
+                drawPath(
+                    path = chevron,
+                    color = Color.White,
+                    style = Stroke(
+                        width = arrowStroke,
+                        cap = StrokeCap.Round,
+                        join = StrokeJoin.Round
+                    )
                 )
             }
         }
