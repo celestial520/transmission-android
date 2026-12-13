@@ -39,6 +39,7 @@
 
 完整版本变更记录请查看 **[CHANGELOG.md](CHANGELOG.md)** 或前往 **[Releases](https://github.com/celestial520/transmission-android/releases)** 页面：
 
+- **v1.0.10**：在「关于」页面新增 **GitHub 镜像加速线路切换**（支持 `ghfast.top`、`gh-proxy.com` 与官方直连并自动记忆，默认 `ghfast.top`），优化 `.part` 临时文件写入、5 分钟读取超时与文件大小校验。
 - **v1.0.9**：在「关于」页面支持**应用内直接下载更新 APK**，实时显示下载进度条并支持取消与下载完成后直接调起安装。
 - **v1.0.8**：仓库名称更新为 `transmission-android`，同步更新「关于」页面仓库地址与手动检查更新接口。
 - **v1.0.7**：在「选项」中新增 **关于** 页面，展示当前版本号与 **手动检查更新** 按钮（从 GitHub Releases 检查并支持直接下载安装包）。

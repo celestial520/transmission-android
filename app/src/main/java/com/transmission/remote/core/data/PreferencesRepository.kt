@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.transmission.remote.core.model.AppColorPalette
 import com.transmission.remote.core.model.AppPreferences
+import com.transmission.remote.core.model.DownloadMirror
 import com.transmission.remote.core.model.ServerConfig
 import com.transmission.remote.core.model.SortOption
 import com.transmission.remote.core.model.ThemeMode
@@ -49,7 +50,8 @@ class PreferencesRepository(private val context: Context) {
             showAddOptionsDialog = prefs[KEY_SHOW_ADD_DIALOG] ?: true,
             savedDirectories = prefs[KEY_SAVED_DIRS]?.let { raw ->
                 runCatching { json.decodeFromString<List<String>>(raw) }.getOrDefault(emptyList())
-            } ?: emptyList()
+            } ?: emptyList(),
+            downloadMirror = DownloadMirror.fromName(prefs[KEY_DOWNLOAD_MIRROR])
         )
     }
 
@@ -99,6 +101,10 @@ class PreferencesRepository(private val context: Context) {
 
     suspend fun setShowAddOptionsDialog(show: Boolean) {
         context.dataStore.edit { it[KEY_SHOW_ADD_DIALOG] = show }
+    }
+
+    suspend fun setDownloadMirror(mirror: DownloadMirror) {
+        context.dataStore.edit { it[KEY_DOWNLOAD_MIRROR] = mirror.name }
     }
 
     suspend fun addSavedDirectory(path: String) {
@@ -225,6 +231,7 @@ class PreferencesRepository(private val context: Context) {
                 prefs[KEY_START_ADDED] = p.startAddedTorrents
                 prefs[KEY_SHOW_ADD_DIALOG] = p.showAddOptionsDialog
                 prefs[KEY_SAVED_DIRS] = json.encodeToString(p.savedDirectories)
+                prefs[KEY_DOWNLOAD_MIRROR] = p.downloadMirror.name
             }
         }
     }
@@ -241,6 +248,7 @@ class PreferencesRepository(private val context: Context) {
         private val KEY_START_ADDED = booleanPreferencesKey("start_added_torrents")
         private val KEY_SHOW_ADD_DIALOG = booleanPreferencesKey("show_add_options_dialog")
         private val KEY_SAVED_DIRS = stringPreferencesKey("saved_directories")
+        private val KEY_DOWNLOAD_MIRROR = stringPreferencesKey("download_mirror")
         private val KEY_SERVERS = stringPreferencesKey("servers_json")
         private val KEY_ACTIVE_SERVER_ID = stringPreferencesKey("active_server_id")
     }

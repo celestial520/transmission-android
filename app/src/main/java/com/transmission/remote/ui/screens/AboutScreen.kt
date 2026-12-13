@@ -36,19 +36,25 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Gavel
 import androidx.compose.material.icons.rounded.InstallMobile
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -76,6 +82,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.transmission.remote.BuildConfig
+import com.transmission.remote.core.model.DownloadMirror
 import com.transmission.remote.core.network.ApkDownloadEvent
 import com.transmission.remote.core.network.ApkDownloader
 import com.transmission.remote.core.network.ReleaseUpdateInfo
@@ -108,6 +115,8 @@ private sealed interface ApkDownloadState {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AboutScreen(
+    selectedMirror: DownloadMirror = DownloadMirror.GH_FAST,
+    onSelectMirror: (DownloadMirror) -> Unit = {},
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -117,6 +126,7 @@ fun AboutScreen(
     var checkState by remember { mutableStateOf<UpdateCheckState>(UpdateCheckState.Idle) }
     var downloadState by remember { mutableStateOf<ApkDownloadState>(ApkDownloadState.Idle) }
     var downloadJob by remember { mutableStateOf<Job?>(null) }
+    var mirrorDropdownExpanded by remember { mutableStateOf(false) }
 
     DisposableEffect(Unit) {
         onDispose { downloadJob?.cancel() }
@@ -173,13 +183,14 @@ fun AboutScreen(
     }
 
     fun startInAppDownload(info: ReleaseUpdateInfo) {
-        val url = info.apkDownloadUrl ?: return
+        val rawUrl = info.apkDownloadUrl ?: return
+        val downloadUrl = selectedMirror.resolveUrl(rawUrl)
         downloadJob?.cancel()
         val updatesDir = File(context.cacheDir, "updates")
         val targetName = "Transmission-${info.tagName}.apk"
         downloadJob = scope.launch {
             ApkDownloader.download(
-                url = url,
+                url = downloadUrl,
                 targetDir = updatesDir,
                 fileName = targetName,
                 expectedSizeBytes = info.apkSizeBytes
@@ -326,6 +337,70 @@ fun AboutScreen(
                                 Text("检查中...")
                             } else {
                                 Text("检查更新")
+                            }
+                        }
+                    }
+
+                    // Persistent download mirror selector (also used by browser download fallback)
+                    val mirrorSwitchEnabled = downloadState !is ApkDownloadState.Downloading
+                    ExposedDropdownMenuBox(
+                        expanded = mirrorDropdownExpanded && mirrorSwitchEnabled,
+                        onExpandedChange = {
+                            if (mirrorSwitchEnabled) {
+                                mirrorDropdownExpanded = !mirrorDropdownExpanded
+                            }
+                        }
+                    ) {
+                        OutlinedTextField(
+                            value = selectedMirror.label,
+                            onValueChange = {},
+                            readOnly = true,
+                            enabled = mirrorSwitchEnabled,
+                            singleLine = true,
+                            label = { Text("下载线路") },
+                            leadingIcon = {
+                                Icon(
+                                    Icons.Rounded.Public,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            },
+                            trailingIcon = {
+                                ExposedDropdownMenuDefaults.TrailingIcon(
+                                    expanded = mirrorDropdownExpanded && mirrorSwitchEnabled
+                                )
+                            },
+                            supportingText = {
+                                Text("仅用于 APK 安装包下载与浏览器跳转，版本检查仍直连 GitHub")
+                            },
+                            modifier = Modifier
+                                .menuAnchor(MenuAnchorType.PrimaryNotEditable, enabled = mirrorSwitchEnabled)
+                                .fillMaxWidth()
+                        )
+                        ExposedDropdownMenu(
+                            expanded = mirrorDropdownExpanded && mirrorSwitchEnabled,
+                            onDismissRequest = { mirrorDropdownExpanded = false }
+                        ) {
+                            DownloadMirror.entries.forEach { mirror ->
+                                DropdownMenuItem(
+                                    text = { Text(mirror.label) },
+                                    trailingIcon = if (mirror == selectedMirror) {
+                                        {
+                                            Icon(
+                                                Icons.Rounded.CheckCircle,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    } else {
+                                        null
+                                    },
+                                    onClick = {
+                                        onSelectMirror(mirror)
+                                        mirrorDropdownExpanded = false
+                                    }
+                                )
                             }
                         }
                     }
@@ -477,7 +552,12 @@ fun AboutScreen(
                                                     }
                                                 }
                                                 OutlinedButton(
-                                                    onClick = { openExternalUrl(info.htmlUrl) },
+                                                    onClick = {
+                                                        val browserUrl = info.apkDownloadUrl?.let {
+                                                            selectedMirror.resolveUrl(it)
+                                                        } ?: info.htmlUrl
+                                                        openExternalUrl(browserUrl)
+                                                    },
                                                     modifier = Modifier.weight(1f)
                                                 ) {
                                                     Icon(
@@ -486,7 +566,13 @@ fun AboutScreen(
                                                         modifier = Modifier.size(18.dp)
                                                     )
                                                     Spacer(modifier = Modifier.width(6.dp))
-                                                    Text("浏览器打开")
+                                                    Text(
+                                                        if (info.apkDownloadUrl != null) {
+                                                            "浏览器下载"
+                                                        } else {
+                                                            "浏览器打开"
+                                                        }
+                                                    )
                                                 }
                                             }
                                         }

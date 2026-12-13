@@ -238,6 +238,28 @@ data class AppLogEntry(
 )
 
 @Serializable
+enum class DownloadMirror(
+    val label: String,
+    val prefix: String
+) {
+    DIRECT("GitHub 官方直连", ""),
+    GH_FAST("镜像加速 1 (ghfast.top)", "https://ghfast.top/"),
+    GH_PROXY("镜像加速 2 (gh-proxy.com)", "https://gh-proxy.com/");
+
+    fun resolveUrl(rawUrl: String): String {
+        if (prefix.isEmpty() || !rawUrl.startsWith("https://github.com/")) {
+            return rawUrl
+        }
+        return "$prefix$rawUrl"
+    }
+
+    companion object {
+        fun fromName(name: String?): DownloadMirror =
+            entries.firstOrNull { it.name == name } ?: GH_FAST
+    }
+}
+
+@Serializable
 data class AppPreferences(
     val themeMode: ThemeMode = ThemeMode.AUTO,
     val useDynamicColor: Boolean = true,
@@ -249,7 +271,8 @@ data class AppPreferences(
     val sortAscending: Boolean = true,
     val startAddedTorrents: Boolean = true,
     val showAddOptionsDialog: Boolean = true,
-    val savedDirectories: List<String> = emptyList()
+    val savedDirectories: List<String> = emptyList(),
+    val downloadMirror: DownloadMirror = DownloadMirror.GH_FAST
 )
 
 data class LabelSummary(

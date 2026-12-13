@@ -6,6 +6,7 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -53,5 +54,28 @@ class ApkDownloaderTest {
         val completed = events.filterIsInstance<ApkDownloadEvent.Completed>().single()
         assertTrue(completed.file.exists())
         assertEquals(payload.size.toLong(), completed.file.length())
+    }
+
+    @Test
+    fun `download fails and cleans part file when size mismatches expectedSizeBytes`() = runTest {
+        val truncatedPayload = ByteArray(512) { 1 }
+        mockServer.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setBody(okio.Buffer().write(truncatedPayload))
+        )
+
+        val events = ApkDownloader.download(
+            url = mockServer.url("/Transmission-release.apk").toString(),
+            targetDir = tempDir,
+            fileName = "broken.apk",
+            expectedSizeBytes = 2048L
+        ).toList()
+
+        val failed = events.filterIsInstance<ApkDownloadEvent.Failed>()
+        assertTrue(failed.isNotEmpty())
+        assertTrue(events.filterIsInstance<ApkDownloadEvent.Completed>().isEmpty())
+        assertFalse(File(tempDir, "broken.apk").exists())
+        assertFalse(File(tempDir, "broken.apk.part").exists())
     }
 }

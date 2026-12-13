@@ -11,6 +11,7 @@ import com.transmission.remote.core.data.TorrentSorter
 import com.transmission.remote.core.model.AppColorPalette
 import com.transmission.remote.core.model.AppLogEntry
 import com.transmission.remote.core.model.AppPreferences
+import com.transmission.remote.core.model.DownloadMirror
 import com.transmission.remote.core.model.LabelSummary
 import com.transmission.remote.core.model.ServerConfig
 import com.transmission.remote.core.model.SessionSettings
@@ -507,6 +508,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setShowAddOptionsDialog(show: Boolean) {
         viewModelScope.launch { prefsRepo.setShowAddOptionsDialog(show) }
+    }
+
+    fun setDownloadMirror(mirror: DownloadMirror) {
+        viewModelScope.launch { prefsRepo.setDownloadMirror(mirror) }
     }
 
     suspend fun exportBackupJson(): String {

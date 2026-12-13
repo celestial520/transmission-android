@@ -1,5 +1,6 @@
 package com.transmission.remote.core.network
 
+import com.transmission.remote.core.model.DownloadMirror
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -47,5 +48,21 @@ class UpdateCheckerTest {
         assertEquals("v1.0.7", info.tagName)
         assertEquals("https://example.com/Transmission-release.apk", info.apkDownloadUrl)
         assertEquals(2050000L, info.apkSizeBytes)
+    }
+
+    @Test
+    fun `download mirror resolves only github urls and defaults to ghFast`() {
+        val githubUrl = "https://github.com/celestial520/transmission-android/releases/download/v1.0.9/Transmission-release.apk"
+        val nonGithubUrl = "https://example.com/Transmission-release.apk"
+
+        assertEquals(DownloadMirror.GH_FAST, DownloadMirror.fromName(null))
+        assertEquals(DownloadMirror.GH_FAST, DownloadMirror.fromName("UNKNOWN"))
+        assertEquals(DownloadMirror.DIRECT, DownloadMirror.fromName(DownloadMirror.DIRECT.name))
+        assertEquals(DownloadMirror.GH_PROXY, DownloadMirror.fromName(DownloadMirror.GH_PROXY.name))
+
+        assertEquals(githubUrl, DownloadMirror.DIRECT.resolveUrl(githubUrl))
+        assertEquals("https://ghfast.top/$githubUrl", DownloadMirror.GH_FAST.resolveUrl(githubUrl))
+        assertEquals("https://gh-proxy.com/$githubUrl", DownloadMirror.GH_PROXY.resolveUrl(githubUrl))
+        assertEquals(nonGithubUrl, DownloadMirror.GH_FAST.resolveUrl(nonGithubUrl))
     }
 }

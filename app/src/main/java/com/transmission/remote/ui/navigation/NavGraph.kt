@@ -150,6 +150,8 @@ fun TransmissionNavHost(viewModel: MainViewModel) {
 
         composable(Routes.ABOUT) {
             AboutScreen(
+                selectedMirror = uiState.preferences.downloadMirror,
+                onSelectMirror = viewModel::setDownloadMirror,
                 onBack = { navController.popBackStack() }
             )
         }

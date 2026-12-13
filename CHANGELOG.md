@@ -2,6 +2,15 @@
 
 本项目所有主要版本的变更记录均记录于此文件。
 
+## [v1.0.10] - 2026-12-13
+
+### 新增与优化
+- **GitHub 镜像加速线路切换与记忆**：
+  - 在「关于 -> 版本更新」卡片新增 **下载线路** 下拉选择，支持 3 条线路：`镜像加速 1 (ghfast.top)`（首次默认）、`镜像加速 2 (gh-proxy.com)` 与 `GitHub 官方直连`，选择后自动持久化记忆（并同步支持配置备份导出/恢复）。
+  - 版本检查接口仍直连 GitHub Latest Release API，仅对以 `https://github.com/` 开头的 APK 下载链接及「浏览器下载」跳转自动拼接所选镜像前缀。
+  - 优化 [ApkDownloader.kt](app/src/main/java/com/transmission/remote/core/network/ApkDownloader.kt)：延长读取超时至 5 分钟、使用 `.part` 临时文件写入并增加安装包字节大小校验，异常中断时自动清理残留文件。
+- 补充 [UpdateCheckerTest.kt](app/src/test/java/com/transmission/remote/core/network/UpdateCheckerTest.kt) 与 [ApkDownloaderTest.kt](app/src/test/java/com/transmission/remote/core/network/ApkDownloaderTest.kt) 单元测试覆盖镜像地址拼接、默认线路解析与大小校验失败清理。
+
 ## [v1.0.9] - 2026-12-12
 
 ### 新增功能

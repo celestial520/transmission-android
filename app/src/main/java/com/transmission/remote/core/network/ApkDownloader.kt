@@ -27,8 +27,8 @@ sealed interface ApkDownloadEvent {
 object ApkDownloader {
 
     private val client = OkHttpClient.Builder()
-        .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(60, TimeUnit.SECONDS)
+        .connectTimeout(20, TimeUnit.SECONDS)
+        .readTimeout(5, TimeUnit.MINUTES)
         .followRedirects(true)
         .followSslRedirects(true)
         .build()
@@ -43,8 +43,10 @@ object ApkDownloader {
             targetDir.mkdirs()
         }
         val finalFile = File(targetDir, fileName)
-        val tempFile = File(targetDir, "$fileName.tmp")
+        val tempFile = File(targetDir, "$fileName.part")
+        val legacyTempFile = File(targetDir, "$fileName.tmp")
         if (tempFile.exists()) tempFile.delete()
+        if (legacyTempFile.exists()) legacyTempFile.delete()
         if (finalFile.exists()) finalFile.delete()
 
         try {
@@ -63,7 +65,8 @@ object ApkDownloader {
                     return@flow
                 }
 
-                val contentLength = body.contentLength().takeIf { it > 0L } ?: expectedSizeBytes
+                val httpContentLength = body.contentLength()
+                val contentLength = httpContentLength.takeIf { it > 0L } ?: expectedSizeBytes
                 var downloaded = 0L
                 var lastEmitTime = 0L
                 val buffer = ByteArray(16 * 1024)
@@ -98,6 +101,22 @@ object ApkDownloader {
                         }
                         output.flush()
                     }
+                }
+
+                if (downloaded <= 0L) {
+                    tempFile.delete()
+                    emit(ApkDownloadEvent.Failed("下载失败：安装包内容为空"))
+                    return@flow
+                }
+                val expectedBytes = when {
+                    httpContentLength > 0L && downloaded != httpContentLength -> httpContentLength
+                    expectedSizeBytes > 0L && downloaded != expectedSizeBytes -> expectedSizeBytes
+                    else -> null
+                }
+                if (expectedBytes != null) {
+                    tempFile.delete()
+                    emit(ApkDownloadEvent.Failed("安装包校验失败（已下载 $downloaded B，预期 $expectedBytes B），请尝试切换下载线路"))
+                    return@flow
                 }
 
                 if (!tempFile.renameTo(finalFile)) {
