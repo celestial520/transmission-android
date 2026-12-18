@@ -85,7 +85,7 @@ jobs:
           fi
           echo "commit_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
-          VERSION=$(python3 -c "import re; m = re.search(r'versionName\s*=\s*"([^"]+)"', open('app/build.gradle.kts', encoding='utf-8').read()); print(m.group(1) if m else '')")
+          VERSION=$(python3 -c "import re; m = re.search(r'versionName\s*=\s*\"([^\"]+)\"', open('app/build.gradle.kts', encoding='utf-8').read()); print(m.group(1) if m else '')")
           if [ -n "$VERSION" ]; then
             TAG="v${VERSION}"
             if [ -z "$(git ls-remote --tags origin "refs/tags/${TAG}")" ]; then
