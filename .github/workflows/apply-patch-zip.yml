@@ -75,12 +75,14 @@ jobs:
         id: commit
         if: steps.extract.outputs.applied == 'true'
         shell: bash
+        env:
+          PATCH_NAMES: ${{ steps.extract.outputs.names }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           if ! git diff --cached --quiet; then
-            git commit -m "chore: apply patch (${{ steps.extract.outputs.names }})"
+            git commit -m "chore: apply patch ($PATCH_NAMES)"
             git push origin HEAD:main
           fi
           echo "commit_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
@@ -156,29 +158,19 @@ jobs:
           "$BUILD_TOOLS_DIR/zipalign" -f -p 4 \
             app/build/outputs/apk/release/app-release-unsigned.apk \
             app/build/outputs/apk/release/app-release-aligned.apk
-          if [ -n "$SIGNING_KEYSTORE_BASE64" ]; then
-            echo "$SIGNING_KEYSTORE_BASE64" | base64 --decode > /tmp/release.keystore
-            "$BUILD_TOOLS_DIR/apksigner" sign \
-              --ks /tmp/release.keystore \
-              --ks-key-alias "${SIGNING_KEY_ALIAS:-release}" \
-              --ks-pass "pass:${SIGNING_STORE_PASSWORD}" \
-              --key-pass "pass:${SIGNING_KEY_PASSWORD:-$SIGNING_STORE_PASSWORD}" \
-              --out app/build/outputs/apk/release/Transmission-release.apk \
-              app/build/outputs/apk/release/app-release-aligned.apk
-            rm -f /tmp/release.keystore
-          else
-            KEYSTORE="$HOME/.android/debug.keystore"
-            if [ ! -f "$KEYSTORE" ]; then
-              mkdir -p "$HOME/.android"
-              keytool -genkey -v -keystore "$KEYSTORE" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-            fi
-            "$BUILD_TOOLS_DIR/apksigner" sign \
-              --ks "$KEYSTORE" \
-              --ks-pass pass:android \
-              --key-pass pass:android \
-              --out app/build/outputs/apk/release/Transmission-release.apk \
-              app/build/outputs/apk/release/app-release-aligned.apk
+          if [ -z "$SIGNING_KEYSTORE_BASE64" ] || [ -z "$SIGNING_STORE_PASSWORD" ]; then
+            echo "::error::Missing SIGNING_KEYSTORE_BASE64 or SIGNING_STORE_PASSWORD secret; refusing to sign release APK with ephemeral debug keystore."
+            exit 1
           fi
+          echo "$SIGNING_KEYSTORE_BASE64" | base64 --decode > /tmp/release.keystore
+          "$BUILD_TOOLS_DIR/apksigner" sign \
+            --ks /tmp/release.keystore \
+            --ks-key-alias "${SIGNING_KEY_ALIAS:-release}" \
+            --ks-pass "pass:${SIGNING_STORE_PASSWORD}" \
+            --key-pass "pass:${SIGNING_KEY_PASSWORD:-$SIGNING_STORE_PASSWORD}" \
+            --out app/build/outputs/apk/release/Transmission-release.apk \
+            app/build/outputs/apk/release/app-release-aligned.apk
+          rm -f /tmp/release.keystore
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
