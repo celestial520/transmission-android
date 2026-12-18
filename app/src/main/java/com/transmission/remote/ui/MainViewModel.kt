@@ -25,6 +25,8 @@ import com.transmission.remote.worker.TorrentCompletionWorker
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -269,6 +271,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         val serverChanged = server.id != lastPolledServerId
                         if (serverChanged) {
                             lastPolledServerId = server.id
+                            _allTorrents.value = emptyList()
+                            _sessionSettings.value = null
+                            _detailTorrent.value = null
+                            _isConnected.value = false
+                            _freeSpaceBytes.value = -1L
                             _selectedTorrentIds.value = emptySet()
                             _selectedLabel.value = null
                             _errorMessage.value = null
@@ -308,7 +315,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (intervalSeconds <= 0) return@launch
             while (isActive) {
                 delay(intervalSeconds * 1000L)
-                fetchAll(server, userInitiated = false, silent = true)
+                fetchAll(server, userInitiated = false, silent = true, includeSession = false)
             }
         }
     }
@@ -323,33 +330,46 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private suspend fun fetchAll(
         server: ServerConfig,
         userInitiated: Boolean,
-        silent: Boolean = false
+        silent: Boolean = false,
+        includeSession: Boolean = true
     ) = fetchMutex.withLock {
         if (userInitiated) _isRefreshing.value = true
         try {
-            val torrents = rpc.getTorrents(server, detailed = false)
-            val stats = rpc.getSessionStats(server)
-            val session = rpc.getSession(server)
+            val needSession = includeSession || _sessionSettings.value == null
+            val (torrents, stats, session) = coroutineScope {
+                val torrentsDeferred = async { rpc.getTorrents(server, detailed = false) }
+                val statsDeferred = async { rpc.getSessionStats(server) }
+                val sessionDeferred = if (needSession) {
+                    async { rpc.getSession(server) }
+                } else {
+                    null
+                }
+                Triple(torrentsDeferred.await(), statsDeferred.await(), sessionDeferred?.await())
+            }
 
             _allTorrents.value = torrents
             _sessionStats.value = stats
-            _sessionSettings.value = session
+            if (session != null) {
+                _sessionSettings.value = session
+            }
             _isConnected.value = true
             _errorMessage.value = null
 
-            val targetDir = server.defaultDownloadDir.ifBlank { session.downloadDir }
-            if (targetDir.isNotBlank()) {
-                val space = runCatching { rpc.getFreeSpace(server, targetDir) }
-                    .getOrDefault(session.downloadDirFreeSpace)
-                _freeSpaceBytes.value = if (space >= 0) space else session.downloadDirFreeSpace
-            } else {
-                _freeSpaceBytes.value = session.downloadDirFreeSpace
-            }
+            if (session != null) {
+                val targetDir = server.defaultDownloadDir.ifBlank { session.downloadDir }
+                if (targetDir.isNotBlank()) {
+                    val space = runCatching { rpc.getFreeSpace(server, targetDir) }
+                        .getOrDefault(session.downloadDirFreeSpace)
+                    _freeSpaceBytes.value = if (space >= 0) space else session.downloadDirFreeSpace
+                } else {
+                    _freeSpaceBytes.value = session.downloadDirFreeSpace
+                }
 
-            if (session.downloadDir.isNotBlank()) {
-                val existing = prefsRepo.preferences.first().savedDirectories
-                if (session.downloadDir !in existing) {
-                    prefsRepo.addSavedDirectory(session.downloadDir)
+                if (session.downloadDir.isNotBlank()) {
+                    val existing = prefsRepo.preferences.first().savedDirectories
+                    if (session.downloadDir !in existing) {
+                        prefsRepo.addSavedDirectory(session.downloadDir)
+                    }
                 }
             }
 
@@ -373,14 +393,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (!prefs.notificationsEnabled) return
         val completed = torrents.filter { it.isCompleted }
         val currentKeys = completed.map { "${it.id}:${it.hashString}" }.toSet()
+        val initialized = prefsRepo.isNotifiedBaselineInitialized(server.id)
         val knownKeys = prefsRepo.getNotifiedTorrentKeys(server.id)
-        if (knownKeys.isNotEmpty()) {
+        if (initialized) {
             completed.filter { "${it.id}:${it.hashString}" !in knownKeys }.forEach { torrent ->
                 NotificationHelper.notifyTorrentCompleted(getApplication(), server.name, torrent)
                 logRepo.info("通知", "下载完成: ${torrent.name}")
             }
         }
-        prefsRepo.saveNotifiedTorrentKeys(server.id, knownKeys + currentKeys)
+        prefsRepo.saveNotifiedTorrentKeys(server.id, currentKeys)
     }
 
     fun selectServer(serverId: String) {

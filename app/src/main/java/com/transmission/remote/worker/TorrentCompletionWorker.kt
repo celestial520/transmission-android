@@ -32,9 +32,10 @@ class TorrentCompletionWorker(
             val torrents = container.rpcClient.getTorrents(server, detailed = false)
             val completedTorrents = torrents.filter { it.isCompleted }
             val currentKeys = completedTorrents.map { "${it.id}:${it.hashString}" }.toSet()
+            val initialized = container.preferencesRepository.isNotifiedBaselineInitialized(server.id)
             val knownKeys = container.preferencesRepository.getNotifiedTorrentKeys(server.id)
 
-            if (knownKeys.isNotEmpty()) {
+            if (initialized) {
                 val newlyCompleted = completedTorrents.filter {
                     "${it.id}:${it.hashString}" !in knownKeys
                 }
@@ -43,8 +44,8 @@ class TorrentCompletionWorker(
                     container.logRepository.info("通知", "后台检测到下载完成: ${torrent.name}")
                 }
             }
-            // Merge so first-run seeds existing completed torrents without spamming
-            container.preferencesRepository.saveNotifiedTorrentKeys(server.id, knownKeys + currentKeys)
+            // Keep only currently existing completed torrents to avoid unbounded growth
+            container.preferencesRepository.saveNotifiedTorrentKeys(server.id, currentKeys)
             Result.success()
         } catch (e: Exception) {
             container.logRepository.warn("Worker", "后台检查种子完成状态失败: ${e.message}")

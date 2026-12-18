@@ -84,7 +84,10 @@ import com.transmission.remote.core.util.Formatters
 import com.transmission.remote.ui.MainUiState
 import com.transmission.remote.ui.MainViewModel
 import com.transmission.remote.worker.NotificationHelper
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -132,9 +135,11 @@ fun SettingsScreen(
             scope.launch {
                 runCatching {
                     val jsonText = viewModel.exportBackupJson()
-                    context.contentResolver.openOutputStream(uri)?.use { stream ->
-                        stream.write(jsonText.toByteArray(Charsets.UTF_8))
-                    } ?: error("无法写入目标文件")
+                    withContext(Dispatchers.IO) {
+                        context.contentResolver.openOutputStream(uri)?.use { stream ->
+                            stream.write(jsonText.toByteArray(Charsets.UTF_8))
+                        } ?: error("无法写入目标文件")
+                    }
                 }.onSuccess {
                     snackbarHostState.showSnackbar("备份成功，已保存为 JSON 文件")
                 }.onFailure { err ->
@@ -150,9 +155,22 @@ fun SettingsScreen(
         if (uri != null) {
             scope.launch {
                 runCatching {
-                    val text = context.contentResolver.openInputStream(uri)?.use { stream ->
-                        stream.bufferedReader(Charsets.UTF_8).readText()
-                    } ?: error("无法读取该文件")
+                    val text = withContext(Dispatchers.IO) {
+                        context.contentResolver.openInputStream(uri)?.use { input ->
+                            val limit = 2 * 1024 * 1024
+                            val out = ByteArrayOutputStream()
+                            val buf = ByteArray(8192)
+                            var total = 0
+                            while (true) {
+                                val n = input.read(buf)
+                                if (n == -1) break
+                                total += n
+                                require(total <= limit) { "备份文件过大（超过 2 MB）" }
+                                out.write(buf, 0, n)
+                            }
+                            out.toString(Charsets.UTF_8.name())
+                        } ?: error("无法读取该文件")
+                    }
                     viewModel.parseBackupJson(text).getOrThrow()
                 }.onSuccess { backup ->
                     pendingRestoreBackup = backup

@@ -52,13 +52,13 @@ object NotificationHelper {
         }
         val pendingIntent = PendingIntent.getActivity(
             context,
-            torrent.id.toInt(),
+            "$serverName:${torrent.id}".hashCode(),
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
         val notification = NotificationCompat.Builder(context, CHANNEL_COMPLETION)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setSmallIcon(R.drawable.ic_launcher_monochrome)
             .setContentTitle("下载完成 · $serverName")
             .setContentText(torrent.name)
             .setStyle(NotificationCompat.BigTextStyle().bigText("${torrent.name}\n保存位置: ${torrent.downloadDir}"))

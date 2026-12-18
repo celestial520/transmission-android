@@ -78,4 +78,20 @@ class ApkDownloaderTest {
         assertFalse(File(tempDir, "broken.apk").exists())
         assertFalse(File(tempDir, "broken.apk.part").exists())
     }
+
+    @Test
+    fun `preserves previous apk when new download fails`() = runTest {
+        val existing = File(tempDir, "keep.apk").apply { writeBytes(ByteArray(128) { 7 }) }
+        mockServer.enqueue(MockResponse().setResponseCode(500))
+
+        val events = ApkDownloader.download(
+            url = mockServer.url("/Transmission-release.apk").toString(),
+            targetDir = tempDir,
+            fileName = "keep.apk"
+        ).toList()
+
+        assertTrue(events.filterIsInstance<ApkDownloadEvent.Failed>().isNotEmpty())
+        assertTrue(existing.exists())
+        assertEquals(128L, existing.length())
+    }
 }

@@ -47,7 +47,6 @@ object ApkDownloader {
         val legacyTempFile = File(targetDir, "$fileName.tmp")
         if (tempFile.exists()) tempFile.delete()
         if (legacyTempFile.exists()) legacyTempFile.delete()
-        if (finalFile.exists()) finalFile.delete()
 
         try {
             val request = Request.Builder()
@@ -89,7 +88,7 @@ object ApkDownloader {
                             downloaded += read
 
                             val now = System.currentTimeMillis()
-                            if (now - lastEmitTime >= 60L || (contentLength in 1..downloaded)) {
+                            if (now - lastEmitTime >= 60L) {
                                 lastEmitTime = now
                                 val fraction = if (contentLength > 0L) {
                                     (downloaded.toFloat() / contentLength.toFloat()).coerceIn(0f, 1f)
@@ -101,6 +100,15 @@ object ApkDownloader {
                         }
                         output.flush()
                     }
+                }
+
+                if (downloaded > 0L) {
+                    val finalFraction = if (contentLength > 0L) {
+                        (downloaded.toFloat() / contentLength.toFloat()).coerceIn(0f, 1f)
+                    } else {
+                        1f
+                    }
+                    emit(ApkDownloadEvent.Progress(downloaded, contentLength, finalFraction))
                 }
 
                 if (downloaded <= 0L) {
@@ -119,6 +127,7 @@ object ApkDownloader {
                     return@flow
                 }
 
+                if (finalFile.exists()) finalFile.delete()
                 if (!tempFile.renameTo(finalFile)) {
                     tempFile.copyTo(finalFile, overwrite = true)
                     tempFile.delete()

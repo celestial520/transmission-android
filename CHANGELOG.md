@@ -2,6 +2,24 @@
 
 本项目所有主要版本的变更记录均记录于此文件。
 
+## [v1.0.13] - 2026-12-18
+
+### 稳定性、性能与安全修复
+- **杜绝主线程文件读写与大文件 OOM**：
+  - [AddTorrentSheet.kt](app/src/main/java/com/transmission/remote/ui/screens/AddTorrentSheet.kt) 选种读取与 Base64 编码切至 `Dispatchers.IO`，改为 10 MB 流式上限读取。
+  - [SettingsScreen.kt](app/src/main/java/com/transmission/remote/ui/screens/SettingsScreen.kt) 备份导入/导出切至 `Dispatchers.IO`，导入增加 2 MB 流式上限保护。
+- **轮询并发化与切服状态重置**：
+  - [MainViewModel.kt](app/src/main/java/com/transmission/remote/ui/MainViewModel.kt) 定时轮询改为并发请求 `getTorrents` 与 `getSessionStats`，`getSession`/`getFreeSpace` 仅在首次连接、手动刷新或修改设置后拉取；切换服务器时立即清空旧列表与连接状态。
+- **通知图标与首轮漏报修复**：
+  - [NotificationHelper.kt](app/src/main/java/com/transmission/remote/worker/NotificationHelper.kt) 通知小图标改为单色矢量 `ic_launcher_monochrome`，`PendingIntent` 按服务器与种子 ID 组合隔离。
+  - 新增首轮基线初始化标记位，修复新服务器初始无已完成种子时漏报第一个完成种子的问题，并仅保留当前存在的已完成种子键防止存储膨胀。
+- **RPC 重试策略修正**：
+  - [TransmissionRpcClient.kt](app/src/main/java/com/transmission/remote/core/network/TransmissionRpcClient.kt) 将 `409` Session 握手与网络重试解耦，仅对幂等只读接口自动重试，移除异常分支中误伤并发请求的全局连接池清空。
+- **安全与更新下载加固**：
+  - [AndroidManifest.xml](app/src/main/AndroidManifest.xml) 关闭 `android:allowBackup="false"` 避免服务器凭据走系统自动备份。
+  - [ApkDownloader.kt](app/src/main/java/com/transmission/remote/core/network/ApkDownloader.kt) 改为下载校验通过后再替换旧安装包并修正 100% 进度节流。
+  - CI 工作流通过环境变量传递提交信息，缺少正式签名密钥时直接阻断发布而非静默降级为临时 debug 签名。
+
 ## [v1.0.12] - 2026-12-18
 
 ### 新增与优化

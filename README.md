@@ -39,6 +39,7 @@
 
 完整版本变更记录请查看 **[CHANGELOG.md](CHANGELOG.md)** 或前往 **[Releases](https://github.com/celestial520/transmission-android/releases)** 页面：
 
+- **v1.0.13**：选种与备份导入/导出切至后台 IO 线程并限制流式大小上限；轮询改并发且切换服务器立即清空旧状态；修复通知小图标为单色矢量图并解决首轮无完成种子时漏报；RPC 409 握手与只读重试解耦；关闭 `allowBackup` 并在下载失败时保留旧安装包；CI 缺签名密钥时严格阻断发版。
 - **v1.0.12**：应用内更新镜像线路扩充至 8 条（新增 `edgeone.gh-proxy.com`、`gh-proxy.org`、`hk.gh-proxy.com`、`wget.la`、`ghfile.geekertao.top`，默认切换为 `edgeone.gh-proxy.com`）；进一步瘦身 Release APK（裁剪多余语言与元数据）并仅发布签名正式包；CI 流程增加 Gradle 缓存与 3 次自动重试。
 - **v1.0.11**：应用图标升级为 **W06 经典 TR 轮廓扁平化**（纯白底 + 亮红拉杆 + 深炭灰梯形底座内置镂空白色箭头，适配 Android 13+ 单色图标并同步更新「关于」页徽章）。
 - **v1.0.10**：在「关于」页面新增 **GitHub 镜像加速线路切换**（支持 `ghfast.top`、`gh-proxy.com` 与官方直连并自动记忆，默认 `ghfast.top`），优化 `.part` 临时文件写入、5 分钟读取超时与文件大小校验。

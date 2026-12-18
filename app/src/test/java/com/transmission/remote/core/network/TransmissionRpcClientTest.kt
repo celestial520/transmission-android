@@ -128,4 +128,24 @@ class TransmissionRpcClientTest {
         assertEquals("Arch Linux", torrents.first().name)
         assertEquals(emptyList<String>(), torrents.first().labels)
     }
+
+    @Test
+    fun `does not retry non-idempotent write operations on network failure`() = runTest {
+        mockServer.enqueue(
+            MockResponse().setSocketPolicy(okhttp3.mockwebserver.SocketPolicy.DISCONNECT_AT_START)
+        )
+        val server = ServerConfig(
+            name = "WriteTest",
+            host = mockServer.hostName,
+            port = mockServer.port
+        )
+        var failed = false
+        try {
+            client.addTorrent(server, filenameOrMagnet = "magnet:?xt=urn:btih:0123456789abcdef")
+        } catch (_: TransmissionRpcException) {
+            failed = true
+        }
+        assertEquals(true, failed)
+        assertEquals(1, mockServer.requestCount)
+    }
 }

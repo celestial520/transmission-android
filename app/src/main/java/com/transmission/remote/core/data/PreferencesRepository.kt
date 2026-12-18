@@ -168,6 +168,12 @@ class PreferencesRepository(private val context: Context) {
         context.dataStore.edit { it[KEY_ACTIVE_SERVER_ID] = serverId }
     }
 
+    suspend fun isNotifiedBaselineInitialized(serverId: String): Boolean {
+        val prefs = context.dataStore.data.first()
+        return prefs[booleanPreferencesKey("notified_init_$serverId")] == true ||
+            !prefs[stringSetPreferencesKey("notified_$serverId")].isNullOrEmpty()
+    }
+
     suspend fun getNotifiedTorrentKeys(serverId: String): Set<String> {
         val prefs = context.dataStore.data.first()
         return prefs[stringSetPreferencesKey("notified_$serverId")] ?: emptySet()
@@ -176,6 +182,7 @@ class PreferencesRepository(private val context: Context) {
     suspend fun saveNotifiedTorrentKeys(serverId: String, keys: Set<String>) {
         context.dataStore.edit { prefs ->
             prefs[stringSetPreferencesKey("notified_$serverId")] = keys
+            prefs[booleanPreferencesKey("notified_init_$serverId")] = true
         }
     }
 

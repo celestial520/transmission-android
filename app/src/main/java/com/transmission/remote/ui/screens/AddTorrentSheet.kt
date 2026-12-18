@@ -74,7 +74,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.transmission.remote.core.model.SessionSettings
 import com.transmission.remote.core.util.Formatters
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlin.math.roundToInt
@@ -141,20 +144,37 @@ fun AddTorrentSheet(
         }
     }
 
+    val sheetScope = rememberCoroutineScope()
     val filePicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
         if (uri != null) {
             fileError = null
-            runCatching {
-                context.contentResolver.openInputStream(uri)?.use { stream ->
-                    val bytes = stream.readBytes()
-                    require(bytes.size <= 10 * 1024 * 1024) { "种子文件过大（超过 10 MB）" }
-                    selectedFileBase64 = Base64.encodeToString(bytes, Base64.NO_WRAP)
+            sheetScope.launch {
+                runCatching {
+                    withContext(Dispatchers.IO) {
+                        val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
+                            val limit = 10 * 1024 * 1024
+                            val out = ByteArrayOutputStream()
+                            val buf = ByteArray(8192)
+                            var total = 0
+                            while (true) {
+                                val n = input.read(buf)
+                                if (n == -1) break
+                                total += n
+                                require(total <= limit) { "种子文件过大（超过 10 MB）" }
+                                out.write(buf, 0, n)
+                            }
+                            out.toByteArray()
+                        } ?: error("无法打开所选文件")
+                        Base64.encodeToString(bytes, Base64.NO_WRAP)
+                    }
+                }.onSuccess { encoded ->
+                    selectedFileBase64 = encoded
                     selectedFileName = uri.lastPathSegment ?: "已选择种子文件"
-                } ?: error("无法打开所选文件")
-            }.onFailure { err ->
-                fileError = err.message ?: "读取文件失败"
+                }.onFailure { err ->
+                    fileError = err.message ?: "读取文件失败"
+                }
             }
         }
     }

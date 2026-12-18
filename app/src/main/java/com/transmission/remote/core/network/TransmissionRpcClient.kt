@@ -101,11 +101,14 @@ class TransmissionRpcClient(
         val mediaType = "application/json; charset=utf-8".toMediaType()
         val client = clientFor(server)
 
-        var lastError: Exception? = null
+        val isIdempotentRead = method in IDEMPOTENT_READ_METHODS
+        val maxNetworkAttempts = if (isIdempotentRead) 3 else 1
+        val maxSessionRetries = 2
+        var networkAttempts = 0
+        var sessionRetries = 0
         val startTime = System.currentTimeMillis()
-        val maxAttempts = 3
 
-        repeat(maxAttempts) { attempt ->
+        while (true) {
             val requestBuilder = Request.Builder()
                 .url(url)
                 .post(payload.toRequestBody(mediaType))
@@ -124,15 +127,17 @@ class TransmissionRpcClient(
                     val elapsed = System.currentTimeMillis() - startTime
                     if (response.code == 409) {
                         val newSessionId = response.header("X-Transmission-Session-Id")
-                        if (!newSessionId.isNullOrBlank()) {
+                        if (!newSessionId.isNullOrBlank() && sessionRetries < maxSessionRetries) {
+                            sessionRetries++
                             sessionIdCache[server.id] = newSessionId
                             logger.log(
                                 LogLevel.RPC,
                                 "RPC",
                                 "[$method] 获取新 Session-Id，准备重试 (${elapsed}ms)"
                             )
-                            return@repeat
+                            return@use
                         }
+                        throw TransmissionRpcException("Transmission Session 握手失败", 409)
                     }
 
                     if (response.code == 401 || response.code == 403) {
@@ -165,10 +170,8 @@ class TransmissionRpcClient(
             } catch (e: TransmissionRpcException) {
                 throw e
             } catch (e: Exception) {
-                lastError = e
-                // Evict stale pooled socket (common when app returns from background or network switches)
-                client.connectionPool.evictAll()
-                if (attempt == maxAttempts - 1) {
+                networkAttempts++
+                if (networkAttempts >= maxNetworkAttempts) {
                     logger.log(
                         LogLevel.ERROR,
                         "RPC",
@@ -179,7 +182,8 @@ class TransmissionRpcClient(
                 }
             }
         }
-        throw TransmissionRpcException(lastError?.message ?: "Transmission Session 握手失败")
+        @Suppress("UNREACHABLE_CODE")
+        throw TransmissionRpcException("网络连接失败")
     }
 
     suspend fun getSession(server: ServerConfig): SessionSettings {
@@ -432,6 +436,13 @@ class TransmissionRpcClient(
     }
 
     companion object {
+        private val IDEMPOTENT_READ_METHODS = setOf(
+            "torrent-get",
+            "session-get",
+            "session-stats",
+            "free-space"
+        )
+
         private val SUMMARY_FIELDS = listOf(
             "id", "name", "status", "percentDone", "metadataPercentComplete",
             "totalSize", "sizeWhenDone", "leftUntilDone", "downloadedEver",
