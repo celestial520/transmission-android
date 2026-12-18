@@ -51,18 +51,28 @@ class UpdateCheckerTest {
     }
 
     @Test
-    fun `download mirror resolves only github urls and defaults to ghFast`() {
-        val githubUrl = "https://github.com/celestial520/transmission-android/releases/download/v1.0.9/Transmission-release.apk"
+    fun `download mirror includes all 8 routes and defaults to edgeOne`() {
+        val githubUrl = "https://github.com/celestial520/transmission-android/releases/download/v1.0.12/Transmission-release.apk"
         val nonGithubUrl = "https://example.com/Transmission-release.apk"
 
-        assertEquals(DownloadMirror.GH_FAST, DownloadMirror.fromName(null))
-        assertEquals(DownloadMirror.GH_FAST, DownloadMirror.fromName("UNKNOWN"))
+        assertEquals(8, DownloadMirror.entries.size)
+        assertEquals(DownloadMirror.GH_PROXY_EDGEONE, DownloadMirror.fromName(null))
+        assertEquals(DownloadMirror.GH_PROXY_EDGEONE, DownloadMirror.fromName("UNKNOWN"))
         assertEquals(DownloadMirror.DIRECT, DownloadMirror.fromName(DownloadMirror.DIRECT.name))
         assertEquals(DownloadMirror.GH_PROXY, DownloadMirror.fromName(DownloadMirror.GH_PROXY.name))
+        assertEquals(DownloadMirror.GH_PROXY_ORG, DownloadMirror.fromName(DownloadMirror.GH_PROXY_ORG.name))
+        assertEquals(DownloadMirror.GH_PROXY_HK, DownloadMirror.fromName(DownloadMirror.GH_PROXY_HK.name))
+        assertEquals(DownloadMirror.WGET_LA, DownloadMirror.fromName(DownloadMirror.WGET_LA.name))
+        assertEquals(DownloadMirror.GHFILE_GEEKER, DownloadMirror.fromName(DownloadMirror.GHFILE_GEEKER.name))
 
         assertEquals(githubUrl, DownloadMirror.DIRECT.resolveUrl(githubUrl))
         assertEquals("https://ghfast.top/$githubUrl", DownloadMirror.GH_FAST.resolveUrl(githubUrl))
         assertEquals("https://gh-proxy.com/$githubUrl", DownloadMirror.GH_PROXY.resolveUrl(githubUrl))
-        assertEquals(nonGithubUrl, DownloadMirror.GH_FAST.resolveUrl(nonGithubUrl))
+        assertEquals("https://gh-proxy.org/$githubUrl", DownloadMirror.GH_PROXY_ORG.resolveUrl(githubUrl))
+        assertEquals("https://hk.gh-proxy.com/$githubUrl", DownloadMirror.GH_PROXY_HK.resolveUrl(githubUrl))
+        assertEquals("https://edgeone.gh-proxy.com/$githubUrl", DownloadMirror.GH_PROXY_EDGEONE.resolveUrl(githubUrl))
+        assertEquals("https://wget.la/$githubUrl", DownloadMirror.WGET_LA.resolveUrl(githubUrl))
+        assertEquals("https://ghfile.geekertao.top/$githubUrl", DownloadMirror.GHFILE_GEEKER.resolveUrl(githubUrl))
+        assertEquals(nonGithubUrl, DownloadMirror.GH_PROXY_EDGEONE.resolveUrl(nonGithubUrl))
     }
 }

@@ -4,7 +4,7 @@
 
 ## 下载安装
 
-前往本仓库右侧的 **[Releases](https://github.com/celestial520/transmission-android/releases)** 页面下载最新构建的 APK（`Transmission-release.apk` 或 `app-debug.apk`）直接安装到 Android 8.0+ 设备。
+前往本仓库右侧的 **[Releases](https://github.com/celestial520/transmission-android/releases)** 页面下载最新构建的 APK（`Transmission-release.apk`）直接安装到 Android 8.0+ 设备。
 
 ## 核心功能
 
@@ -39,6 +39,7 @@
 
 完整版本变更记录请查看 **[CHANGELOG.md](CHANGELOG.md)** 或前往 **[Releases](https://github.com/celestial520/transmission-android/releases)** 页面：
 
+- **v1.0.12**：应用内更新镜像线路扩充至 8 条（新增 `edgeone.gh-proxy.com`、`gh-proxy.org`、`hk.gh-proxy.com`、`wget.la`、`ghfile.geekertao.top`，默认切换为 `edgeone.gh-proxy.com`）；进一步瘦身 Release APK（裁剪多余语言与元数据）并仅发布签名正式包；CI 流程增加 Gradle 缓存与 3 次自动重试。
 - **v1.0.11**：应用图标升级为 **W06 经典 TR 轮廓扁平化**（纯白底 + 亮红拉杆 + 深炭灰梯形底座内置镂空白色箭头，适配 Android 13+ 单色图标并同步更新「关于」页徽章）。
 - **v1.0.10**：在「关于」页面新增 **GitHub 镜像加速线路切换**（支持 `ghfast.top`、`gh-proxy.com` 与官方直连并自动记忆，默认 `ghfast.top`），优化 `.part` 临时文件写入、5 分钟读取超时与文件大小校验。
 - **v1.0.9**：在「关于」页面支持**应用内直接下载更新 APK**，实时显示下载进度条并支持取消与下载完成后直接调起安装。

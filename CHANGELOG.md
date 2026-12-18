@@ -2,6 +2,17 @@
 
 本项目所有主要版本的变更记录均记录于此文件。
 
+## [v1.0.12] - 2026-12-18
+
+### 新增与优化
+- **GitHub 镜像加速线路扩充至 8 条**：
+  - 在「关于 -> 版本更新」中补齐至与 NGA 同款的 8 条下载线路（官方直连、`ghfast.top`、`gh-proxy.com`、`gh-proxy.org`、`hk.gh-proxy.com`、`edgeone.gh-proxy.com`、`wget.la`、`ghfile.geekertao.top`），默认线路切换为 `edgeone.gh-proxy.com`。
+- **Release APK 进一步瘦身**：
+  - 保留 R8 代码压缩与资源缩减，新增 `resourceConfigurations` 仅保留中英文资源、关闭 `dependenciesInfo` 依赖元数据写入，并排除多余 Kotlin/META-INF 调试元数据。
+  - GitHub Release 仅发布签名后的 `Transmission-release.apk`，不再构建与附带 18MB `app-debug.apk`。
+- **CI 自动构建稳定性增强**：
+  - 调大 Gradle HTTP 连接与读取超时至 120 秒，在 `apply-patch-zip.yml` 与 `build-release.yml` 中启用 Gradle 缓存并为测试与 Release 编译增加 3 次自动重试。
+
 ## [v1.0.11] - 2026-12-14
 
 ### 外观更新

@@ -116,7 +116,7 @@ private sealed interface ApkDownloadState {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AboutScreen(
-    selectedMirror: DownloadMirror = DownloadMirror.GH_FAST,
+    selectedMirror: DownloadMirror = DownloadMirror.GH_PROXY_EDGEONE,
     onSelectMirror: (DownloadMirror) -> Unit = {},
     onBack: () -> Unit
 ) {

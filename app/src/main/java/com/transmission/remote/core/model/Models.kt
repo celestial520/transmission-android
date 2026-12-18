@@ -244,7 +244,12 @@ enum class DownloadMirror(
 ) {
     DIRECT("GitHub 官方直连", ""),
     GH_FAST("镜像加速 1 (ghfast.top)", "https://ghfast.top/"),
-    GH_PROXY("镜像加速 2 (gh-proxy.com)", "https://gh-proxy.com/");
+    GH_PROXY("镜像加速 2 (gh-proxy.com)", "https://gh-proxy.com/"),
+    GH_PROXY_ORG("镜像加速 3 (gh-proxy.org)", "https://gh-proxy.org/"),
+    GH_PROXY_HK("镜像加速 4 (hk.gh-proxy.com)", "https://hk.gh-proxy.com/"),
+    GH_PROXY_EDGEONE("镜像加速 5 (edgeone.gh-proxy.com)", "https://edgeone.gh-proxy.com/"),
+    WGET_LA("镜像加速 6 (wget.la)", "https://wget.la/"),
+    GHFILE_GEEKER("镜像加速 7 (ghfile.geekertao.top)", "https://ghfile.geekertao.top/");
 
     fun resolveUrl(rawUrl: String): String {
         if (prefix.isEmpty() || !rawUrl.startsWith("https://github.com/")) {
@@ -255,7 +260,7 @@ enum class DownloadMirror(
 
     companion object {
         fun fromName(name: String?): DownloadMirror =
-            entries.firstOrNull { it.name == name } ?: GH_FAST
+            entries.firstOrNull { it.name == name } ?: GH_PROXY_EDGEONE
     }
 }
 
@@ -272,7 +277,7 @@ data class AppPreferences(
     val startAddedTorrents: Boolean = true,
     val showAddOptionsDialog: Boolean = true,
     val savedDirectories: List<String> = emptyList(),
-    val downloadMirror: DownloadMirror = DownloadMirror.GH_FAST
+    val downloadMirror: DownloadMirror = DownloadMirror.GH_PROXY_EDGEONE
 )
 
 data class LabelSummary(
